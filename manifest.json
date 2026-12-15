@@ -1,0 +1,32 @@
+
+{
+  "id": "./",
+  "name": "Green Frames Nursery",
+  "short_name": "Green Frames",
+  "description": "Explore plants, trees and gardening products at Green Frames Nursery, Kadiyam. Contact us directly through WhatsApp.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#183d2c",
+  "categories": [
+    "shopping",
+    "lifestyle",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
