@@ -5,7 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
-<meta name="theme-color" content="#183d2c">
+<meta name="theme-color" content="#173d2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="Explore avenue trees, palms, flowering plants, indoor plants and more at Green Frames Nursery, Kadiyam. Send your plant enquiry directly on WhatsApp.">
 
 <title>Green Frames Nursery | Framing Your World in Green</title>
@@ -53,7 +55,7 @@ href="https://www.google.com/maps/search/?api=1&query=Green+Frames+Nursery+Kadiy
 ↗ <span data-en="Find us" data-te="మ్యాప్">Find us</span>
 </a>
 
-<button id="basketOpen" class="basket-btn">
+<button id="basketOpen" class="basket-btn" aria-label="Open enquiry basket">
 Basket <b id="basketCount">0</b>
 </button>
 
@@ -160,15 +162,16 @@ Kadiyam • East Godavari • Andhra Pradesh
 
 </div>
 
-<div id="categoryChips" class="category-chips"></div>
+<div class="catalogue-guide"><span class="guide-mark">✦</span><div><b>Start with a category</b><small>Choose the type of greenery you are looking for. You can then browse 10 plants at a time.</small></div></div>
 
-<p id="resultCount" class="muted"></p>
+<div id="categoryChips" class="category-chips" aria-label="Plant categories"></div>
+
+<div class="catalogue-results-head"><p id="resultCount" class="muted" aria-live="polite">Choose a category to explore the collection.</p><span class="page-size-note">10 plants per page</span></div>
 
 <div id="plantGrid" class="plant-grid"></div>
-
-<div id="emptyState" class="empty-state" hidden>
-No plants found. Try another search or send us a custom request.
-</div>
+<div id="pagination" class="pagination" aria-label="Catalogue pages"></div>
+<div id="emptyState" class="empty-state" hidden>No plants found. Try another search or send us a custom request.</div>
+<div id="actionToast" class="action-toast" role="status" aria-live="polite"></div>
 
 </section>
 
@@ -237,7 +240,7 @@ Discuss your project ↗
 
 <div>
 <small>CALL / WHATSAPP</small>
-<b>+91 95333 25551</b>
+<b><a href="tel:+919533325551">+91 95333 25551</a></b>
 </div>
 
 <div>
@@ -250,10 +253,16 @@ Discuss your project ↗
 <b>Kadiyam, East Godavari, Andhra Pradesh</b>
 </div>
 
-<a class="primary-btn" target="_blank" rel="noopener"
-href="https://www.google.com/maps/search/?api=1&query=Green+Frames+Nursery+Kadiyam+Andhra+Pradesh">
-Open Google Maps ↗
-</a>
+<div class="contact-actions">
+<a class="primary-btn" href="tel:+919533325551">☎ Call nursery</a>
+<a class="outline-btn" target="_blank" rel="noopener" href="https://wa.me/919533325551">WhatsApp us ↗</a>
+<a class="outline-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Green+Frames+Nursery+Kadiyam+Andhra+Pradesh">Open Google Maps ↗</a>
+</div>
+<div class="install-card">
+<div class="install-icon">✿</div><div class="install-copy"><b>Take Green Frames with you</b><small>Install our app for quick access to the plant catalogue and enquiries.</small></div>
+<button id="installAppBtn" class="install-btn" type="button">Install app <span>↓</span></button>
+<p id="installHelp" class="install-help" hidden></p>
+</div>
 
 </div>
 
@@ -277,6 +286,7 @@ Open Google Maps ↗
 
 </footer>
 
+<a class="floating-call" href="tel:+919533325551" aria-label="Call Green Frames Nursery">☎ <span>Call</span></a>
 <div class="overlay" id="overlay"></div>
 
 <aside class="drawer" id="basketDrawer" aria-label="Your enquiry basket">
@@ -349,6 +359,39 @@ No prices are displayed on this website. Ravi will confirm availability and shar
 
 <script src="catalogue.js"></script>
 <script src="script.js"></script>
+
+<!-- App installation prompt and fallback guidance -->
+<script>
+let deferredInstallPrompt = null;
+const installButton = document.getElementById("installAppBtn");
+const installHelp = document.getElementById("installHelp");
+const isStandaloneApp = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+if (isStandaloneApp && installButton) { installButton.textContent = "App installed ✓"; installButton.disabled = true; }
+window.addEventListener("beforeinstallprompt", function (event) {
+  event.preventDefault(); deferredInstallPrompt = event;
+  if (installButton && !isStandaloneApp) installButton.hidden = false;
+});
+if (installButton) installButton.addEventListener("click", async function () {
+  if (isStandaloneApp) return;
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    installButton.textContent = "Install app";
+  } else {
+    const ua = navigator.userAgent;
+    const isIOS = /iphone|ipad|ipod/i.test(ua);
+    installHelp.hidden = false;
+    installHelp.textContent = isIOS
+      ? "On iPhone or iPad: tap Share, then choose ‘Add to Home Screen’."
+      : "In Chrome or Edge: open the browser menu and choose ‘Install app’ or ‘Install this site as an app’.";
+  }
+});
+window.addEventListener("appinstalled", function () {
+  if (installButton) { installButton.textContent = "App installed ✓"; installButton.disabled = true; }
+  if (installHelp) installHelp.hidden = true;
+});
+</script>
 
 <!-- Register the nursery app service worker -->
 <script>
