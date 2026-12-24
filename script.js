@@ -286,10 +286,42 @@ const plantImageMap={
 };
 const photoFor=name=>plantImageMap[name]?`assets/plants/${plantImageMap[name]}`:"assets/plants/photo-coming-soon.svg";
 const plants=cats.flatMap((cat,ci)=>categoryMap[cat].map((name,ni)=>{const photo=photoFor(name);return {id:`p-${ci}-${ni}`,cat,name,desc:`Enquire with Green Frames Nursery about ${name}. Availability and exact variety can be confirmed by Ravi.`,imgs:[photo]};}));
-let activeCategory="All plants",query="",basket=[],lang="en";
+let activeCategory="",query="",basket=[],lang="en",currentPage=1;
+const PAGE_SIZE=10;
+let toastTimer=null;
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function renderCategories(){$("#categoryChips").innerHTML=["All plants",...cats].map(c=>`<button class="chip ${c===activeCategory?"active":""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");}
-function renderPlants(){let arr=plants.filter(p=>(activeCategory==="All plants"||p.cat===activeCategory)&&(p.name+" "+p.cat).toLowerCase().includes(query));$("#plantGrid").innerHTML=arr.map(p=>`<article class="plant-card ${basket.some(x=>x.id===p.id)?"is-selected":""}"><div class="plant-photo" data-view="${p.id}"><img loading="lazy" src="${p.imgs[0]}" alt="${esc(p.name)}"><span class="view-tag">View gallery ↗</span></div><div class="plant-info"><small>${esc(p.cat)}</small><h3>${esc(p.name)}</h3><p>Ask us about availability, plant size and suitable options.</p><div class="plant-actions"><button data-view="${p.id}">Details</button><button class="add" data-add="${p.id}">${basket.some(x=>x.id===p.id)?"✓ Selected":"＋ Add to basket"}</button></div></div></article>`).join("");$("#emptyState").hidden=arr.length>0;$("#resultCount").textContent=`${arr.length} plants`;}
+function renderCategories(){
+  const choices=["All plants",...cats];
+  $("#categoryChips").innerHTML=choices.map(c=>{
+    const count=c==="All plants"?plants.length:categoryMap[c].length;
+    return `<button class="chip ${c===activeCategory?"active":""}" data-cat="${esc(c)}" aria-pressed="${c===activeCategory}">${esc(c)} <span class="category-count">${count}</span></button>`;
+  }).join("");
+}
+function showToast(message){const el=$("#actionToast");if(!el)return;el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2100);}
+function renderPagination(total){
+  const pages=Math.ceil(total/PAGE_SIZE),el=$("#pagination");
+  if(!el)return;
+  if(pages<=1){el.innerHTML="";return;}
+  let buttons=`<button data-page="${currentPage-1}" ${currentPage===1?"disabled":""} aria-label="Previous page">‹</button>`;
+  for(let p=1;p<=pages;p++)buttons+=`<button data-page="${p}" class="${p===currentPage?"active":""}" aria-current="${p===currentPage?"page":"false"}">${p}</button>`;
+  buttons+=`<button data-page="${currentPage+1}" ${currentPage===pages?"disabled":""} aria-label="Next page">›</button>`;
+  el.innerHTML=buttons;
+}
+function renderPlants(){
+  const hasCategory=!!activeCategory;
+  const filtered=plants.filter(p=>(!hasCategory||activeCategory==="All plants"||p.cat===activeCategory)&&(p.name+" "+p.cat).toLowerCase().includes(query));
+  const grid=$("#plantGrid"),empty=$("#emptyState"),pagination=$("#pagination");
+  if(!hasCategory&&!query){grid.innerHTML="";grid.hidden=true;empty.hidden=false;empty.textContent="Choose a category above to start exploring our plants. You can also search by plant name.";$("#resultCount").textContent="Choose a category to explore the collection.";if(pagination)pagination.innerHTML="";return;}
+  grid.hidden=false;
+  if(!filtered.length){grid.innerHTML="";empty.hidden=false;empty.textContent="No plants found. Try another search or send us a custom request.";$("#resultCount").textContent="0 plants found";if(pagination)pagination.innerHTML="";return;}
+  empty.hidden=true;
+  const pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));currentPage=Math.min(currentPage,pages);
+  const visible=filtered.slice((currentPage-1)*PAGE_SIZE,currentPage*PAGE_SIZE);
+  grid.innerHTML=visible.map(p=>{const selected=basket.some(x=>x.id===p.id);return `<article class="plant-card ${selected?"is-selected":""}"><div class="plant-photo" data-view="${p.id}" role="button" tabindex="0" aria-label="View ${esc(p.name)} details"><img loading="lazy" src="${p.imgs[0]}" alt="${esc(p.name)}"><span class="view-tag">View details ↗</span></div><div class="plant-info"><small>${esc(p.cat)}</small><h3>${esc(p.name)}</h3><p>Ask us about availability, plant size and suitable options.</p><div class="plant-actions"><button data-view="${p.id}">Details</button><button class="add ${selected?"added":""}" data-add="${p.id}">${selected?"✓ Added · Add again":"＋ Add to basket"}</button></div></div></article>`;}).join("");
+  const first=(currentPage-1)*PAGE_SIZE+1,last=Math.min(currentPage*PAGE_SIZE,filtered.length);
+  $("#resultCount").textContent=`Showing ${first}–${last} of ${filtered.length} plants${activeCategory&&activeCategory!=="All plants"?` in ${activeCategory}`:""}`;
+  renderPagination(filtered.length);
+}
 function renderFeatured(){let picks=["Neem","Hibiscus","Lotus"].map(n=>plants.find(p=>p.name===n)).filter(Boolean);$("#featuredGrid").innerHTML=picks.map(p=>`<article class="feature-card"><img src="${p.imgs[0]}" alt="${esc(p.name)}"><div class="card-copy"><small>${esc(p.cat)}</small><h3>${esc(p.name)}</h3><p>Explore this plant and enquire with our nursery team.</p></div></article>`).join("");}
 function renderBasket(){let count=basket.reduce((a,x)=>a+x.qty,0);$("#basketCount").textContent=count;$("#basketItems").innerHTML=basket.length?basket.map((x,i)=>`<div class="basket-line"><img src="${x.img}" alt=""><div><b>${esc(x.name)}</b><small>${esc(x.cat)}</small><div class="qty-control"><button data-dec="${i}">−</button><span>${x.qty}</span><button data-inc="${i}">+</button><button class="remove-line" data-remove="${i}">Remove</button></div></div></div>`).join(""):`<p class="muted">Your basket is empty. Browse the catalogue to add plants.</p>`;renderPlants();}
 function openDrawer(){$("#basketDrawer").classList.add("open");$("#overlay").classList.add("show");}
@@ -300,13 +332,15 @@ function closeModal(){$("#plantModal").classList.remove("show");$("#overlay").cl
 function validate(){if(!basket.length){alert("Please add at least one plant.");return false;}return true;}
 function message(){const details=[];const name=$("#customerName").value.trim(),phone=$("#customerPhone").value.trim(),location=$("#customerLocation").value.trim(),note=$("#customerNote").value.trim();if(name)details.push(`Name: ${name}`);if(phone)details.push(`WhatsApp / contact: ${phone}`);if(location)details.push(`Location: ${location}`);if(note)details.push(`Message: ${note}`);return `Hello Green Frames Nursery,\n\nI would like to enquire about:\n${basket.map((x,i)=>`${i+1}. ${x.name} (${x.cat}) — Quantity: ${x.qty}`).join("\n")}${details.length?`\n\n${details.join("\n")}`:""}\n\nPlease share availability, actual plant photos and quotation. Thank you.`;}
 function pdf(){if(!validate())return;if(!window.jspdf){alert("PDF library unavailable. Please try again.");return;}const {jsPDF}=window.jspdf,d=new jsPDF();d.setFont("helvetica","bold");d.setFontSize(18);d.text("GREEN FRAMES NURSERY",14,20);d.setFont("helvetica","normal");d.setFontSize(11);d.text("Plant Enquiry Summary",14,30);d.setFontSize(9);let y=42;const fields=[["Customer",$("#customerName").value.trim()],["WhatsApp / contact",$("#customerPhone").value.trim()],["Location",$("#customerLocation").value.trim()],["Message",$("#customerNote").value.trim()]];fields.forEach(([label,value])=>{if(value){d.text(`${label}: ${value}`,14,y);y+=7;}});y+=7;basket.forEach((x,i)=>{if(y>275){d.addPage();y=20;}d.text(`${i+1}. ${x.name} — ${x.cat} — Qty ${x.qty}`,14,y);y+=8;});y+=8;d.text("This is an enquiry only, not a quotation or invoice.",14,y);d.save("Green-Frames-Enquiry.pdf");}
-$("#categoryChips").addEventListener("click",e=>{let b=e.target.closest("[data-cat]");if(b){activeCategory=b.dataset.cat;renderCategories();renderPlants();}});
-$("#plantGrid").addEventListener("click",e=>{let a=e.target.closest("[data-add]"),v=e.target.closest("[data-view]");if(a){addItem(a.dataset.add);openDrawer();}else if(v)openPlant(v.dataset.view);});
+$("#categoryChips").addEventListener("click",e=>{let b=e.target.closest("[data-cat]");if(b){activeCategory=b.dataset.cat;currentPage=1;renderCategories();renderPlants();}});
+$("#plantGrid").addEventListener("click",e=>{let a=e.target.closest("[data-add]"),v=e.target.closest("[data-view]");if(a){addItem(a.dataset.add);showToast("Added to your enquiry basket · You can continue browsing");}else if(v)openPlant(v.dataset.view);});
+$("#plantGrid").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-view][role=button]")){e.preventDefault();openPlant(e.target.dataset.view);}});
+$("#pagination").addEventListener("click",e=>{const b=e.target.closest("[data-page]");if(!b||b.disabled)return;currentPage=Number(b.dataset.page);renderPlants();$("#plants").scrollIntoView({behavior:"smooth",block:"start"});});
 $("#featuredGrid").addEventListener("click",()=>document.querySelector("#plants").scrollIntoView({behavior:"smooth"}));
-$("#searchInput").addEventListener("input",e=>{query=e.target.value.toLowerCase().trim();renderPlants();});
+$("#searchInput").addEventListener("input",e=>{query=e.target.value.toLowerCase().trim();currentPage=1;renderPlants();});
 $("#basketOpen").addEventListener("click",openDrawer);$("#overlay").addEventListener("click",()=>{closeDrawer();closeModal();});document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",closeDrawer));document.querySelectorAll("[data-modal-close]").forEach(b=>b.addEventListener("click",closeModal));
 $("#basketItems").addEventListener("click",e=>{let i;if((i=e.target.dataset.inc)!==undefined)basket[i].qty++;else if((i=e.target.dataset.dec)!==undefined)basket[i].qty=Math.max(1,basket[i].qty-1);else if((i=e.target.dataset.remove)!==undefined)basket.splice(i,1);renderBasket();});
-$("#modalContent").addEventListener("click",e=>{let g=e.target.closest("[data-gallery]");if(g){let p=plants.find(x=>x.id===$("#plantModal").dataset.plant);$("#modalMainImg").src=p.imgs[+g.dataset.gallery];document.querySelectorAll(".gallery-thumbs img").forEach(x=>x.classList.remove("selected"));g.classList.add("selected");}if(e.target.id==="modalAdd"){let id=$("#plantModal").dataset.plant,p=plants.find(x=>x.id===id),q=Math.max(1,parseInt($("#modalQty").value)||1),it=basket.find(x=>x.id===id);if(it)it.qty+=q;else basket.push({id,name:p.name,cat:p.cat,qty:q,img:p.imgs[0]});closeModal();renderBasket();openDrawer();}});
+$("#modalContent").addEventListener("click",e=>{let g=e.target.closest("[data-gallery]");if(g){let p=plants.find(x=>x.id===$("#plantModal").dataset.plant);$("#modalMainImg").src=p.imgs[+g.dataset.gallery];document.querySelectorAll(".gallery-thumbs img").forEach(x=>x.classList.remove("selected"));g.classList.add("selected");}if(e.target.id==="modalAdd"){let id=$("#plantModal").dataset.plant,p=plants.find(x=>x.id===id),q=Math.max(1,parseInt($("#modalQty").value)||1),it=basket.find(x=>x.id===id);if(it)it.qty+=q;else basket.push({id,name:p.name,cat:p.cat,qty:q,img:p.imgs[0]});closeModal();renderBasket();showToast("Added to your enquiry basket · Continue browsing or open Basket when ready");}});
 $("#addCustom").addEventListener("click",()=>{let n=$("#customName").value.trim(),q=Math.max(1,parseInt($("#customQty").value)||1);if(!n){alert("Enter a plant name.");return;}basket.push({id:"custom-"+Date.now(),name:n,cat:"Custom request",qty:q,img:"assets/plants/photo-coming-soon.svg"});$("#customName").value="";renderBasket();});
 $("#downloadPdf").addEventListener("click",pdf);$("#enquiryForm").addEventListener("submit",e=>{e.preventDefault();if(validate())window.open("https://wa.me/919533325551?text="+encodeURIComponent(message()),"_blank","noopener");});
 $("#langBtn").addEventListener("click",()=>{lang=lang==="en"?"te":"en";document.querySelectorAll("[data-en][data-te]").forEach(el=>el.innerHTML=el.dataset[lang]);$("#langBtn").textContent=lang==="en"?"తెలుగు":"English";});
