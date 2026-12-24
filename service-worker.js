@@ -1,5 +1,4 @@
-
-const CACHE_NAME = "green-frames-v1";
+const CACHE_NAME = "green-frames-v2";
 
 const APP_FILES = [
   "./",
@@ -9,7 +8,7 @@ const APP_FILES = [
   "./script.js"
 ];
 
-// Install the app and cache essential files
+// Install the updated app files
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
@@ -20,52 +19,68 @@ self.addEventListener("install", event => {
   self.skipWaiting();
 });
 
-// Activate the latest service worker
+// Activate new service worker and remove old caches
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys().then(keys => {
-      return Promise.all(
-        keys
-          .filter(key => key !== CACHE_NAME)
-          .map(key => caches.delete(key))
-      );
-    })
+    caches.keys()
+      .then(keys => {
+        return Promise.all(
+          keys
+            .filter(key =>
+              key.startsWith("green-frames-") &&
+              key !== CACHE_NAME
+            )
+            .map(key => caches.delete(key))
+        );
+      })
+      .then(() => self.clients.claim())
   );
-
-  self.clients.claim();
 });
 
-// Handle website requests
+// Fetch latest website files
 self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
+  const request = event.request;
 
-  const url = new URL(event.request.url);
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
 
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(event.request)
-      .then(response => {
-        if (response.ok) {
-          const copy = response.clone();
+    (async () => {
+      try {
+        const freshRequest = new Request(request, {
+          cache: "no-store"
+        });
 
-          caches.open(CACHE_NAME).then(cache => {
-            cache.put(event.request, copy);
-          });
+        const response = await fetch(freshRequest);
+
+        if (response && response.ok) {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(request, response.clone());
         }
 
         return response;
-      })
-      .catch(() => {
-        return caches.match(event.request).then(cached => {
-          if (cached) return cached;
 
-          if (event.request.mode === "navigate") {
-            return caches.match("./index.html");
+      } catch (error) {
+
+        const cached = await caches.match(request);
+
+        if (cached) {
+          return cached;
+        }
+
+        if (request.mode === "navigate") {
+          const appShell = await caches.match("./index.html");
+
+          if (appShell) {
+            return appShell;
           }
+        }
 
-          return Response.error();
-        });
-      })
+        return Response.error();
+      }
+    })()
   );
 });
