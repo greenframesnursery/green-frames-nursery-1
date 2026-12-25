@@ -290,12 +290,22 @@ let activeCategory="",query="",basket=[],lang="en",currentPage=1;
 const PAGE_SIZE=10;
 let toastTimer=null;
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const categoryVisuals={
+  "Fruit Plants & Trees":"fruit-trees.jpg","Palm Trees":"palm-trees.jpg","Avenue Trees":"avenue-trees.jpg",
+  "Shrubs & Flowering Plants":"flowering-plants.jpg","Ground Covers & Creepers":"ground-covers.jpg","Indoor Plants":"indoor-plants.jpg",
+  "Water Plants":"water-plants.jpg","Imported Plants":"imported-plants.jpg","Bamboo Trees":"bamboo-trees.jpg","Landscaping & Foliage Plants":"landscaping-foliage.jpg"
+};
+function renderCategorySlider(){
+  const slider=$("#categorySlider");
+  slider.innerHTML=cats.map((c,i)=>`<button type="button" class="category-visual-card ${c===activeCategory?"active":""}" data-cat="${esc(c)}" aria-pressed="${c===activeCategory}"><img src="assets/categories/${categoryVisuals[c]}" alt="${esc(c)}" loading="lazy"><span class="category-visual-shade"></span><span class="category-visual-copy"><small>0${i+1} · ${categoryMap[c].length} PLANTS</small><b>${esc(c)}</b><span>Explore collection ↗</span></span></button>`).join("");
+}
 function renderCategories(){
   const choices=["All plants",...cats];
   $("#categoryChips").innerHTML=choices.map(c=>{
     const count=c==="All plants"?plants.length:categoryMap[c].length;
     return `<button class="chip ${c===activeCategory?"active":""}" data-cat="${esc(c)}" aria-pressed="${c===activeCategory}">${esc(c)} <span class="category-count">${count}</span></button>`;
   }).join("");
+  renderCategorySlider();
 }
 function showToast(message){const el=$("#actionToast");if(!el)return;el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2100);}
 function renderPagination(total){
@@ -331,8 +341,36 @@ function openPlant(id){let p=plants.find(x=>x.id===id);$("#modalContent").innerH
 function closeModal(){$("#plantModal").classList.remove("show");$("#overlay").classList.remove("show");}
 function validate(){if(!basket.length){alert("Please add at least one plant.");return false;}return true;}
 function message(){const details=[];const name=$("#customerName").value.trim(),phone=$("#customerPhone").value.trim(),location=$("#customerLocation").value.trim(),note=$("#customerNote").value.trim();if(name)details.push(`Name: ${name}`);if(phone)details.push(`WhatsApp / contact: ${phone}`);if(location)details.push(`Location: ${location}`);if(note)details.push(`Message: ${note}`);return `Hello Green Frames Nursery,\n\nI would like to enquire about:\n${basket.map((x,i)=>`${i+1}. ${x.name} (${x.cat}) — Quantity: ${x.qty}`).join("\n")}${details.length?`\n\n${details.join("\n")}`:""}\n\nPlease share availability, actual plant photos and quotation. Thank you.`;}
+let enquiryFiles=[];
+const fileInput=$("#enquiryFiles"),fileList=$("#selectedFiles"),shareFilesBtn=$("#shareFilesBtn");
+function formatBytes(bytes){if(bytes<1024*1024)return `${Math.max(1,Math.round(bytes/1024))} KB`;return `${(bytes/1024/1024).toFixed(1)} MB`;}
+function renderSelectedFiles(){
+  if(!enquiryFiles.length){fileList.innerHTML="<small>No files selected yet.</small>";shareFilesBtn.hidden=true;return;}
+  fileList.innerHTML=enquiryFiles.map((file,i)=>`<div class="selected-file">${file.type.startsWith("image/")?`<img class="file-thumb" src="${file.previewUrl}" alt="Preview of ${esc(file.name)}">`:`<span class="file-kind">DOC</span>`}<span class="file-name"><b>${esc(file.name)}</b><small>${formatBytes(file.size)}</small></span><button type="button" data-file-remove="${i}" aria-label="Remove ${esc(file.name)}">×</button></div>`).join("");
+  shareFilesBtn.hidden=false;
+}
+fileInput.addEventListener("change",()=>{
+  const incoming=Array.from(fileInput.files||[]);const allowed=/^(image\/(jpeg|png|webp)|application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document)$/;
+  for(const file of incoming){if(!allowed.test(file.type)&&!(/\.docx?$/i.test(file.name))){showToast(`Skipped unsupported file: ${file.name}`);continue;}if(file.size>20*1024*1024){showToast(`${file.name} is over 20 MB and was skipped`);continue;}if(!enquiryFiles.some(x=>x.name===file.name&&x.size===file.size)){if(file.type.startsWith("image/"))file.previewUrl=URL.createObjectURL(file);enquiryFiles.push(file);}}
+  renderSelectedFiles();fileInput.value="";
+});
+fileList.addEventListener("click",e=>{const b=e.target.closest("[data-file-remove]");if(b){const removed=enquiryFiles.splice(Number(b.dataset.fileRemove),1)[0];if(removed?.previewUrl)URL.revokeObjectURL(removed.previewUrl);renderSelectedFiles();}});
+function shareEnquiryFiles(){
+  if(!validate())return;
+  const textMessage=message();
+  if(!enquiryFiles.length){window.open("https://wa.me/919533325551?text="+encodeURIComponent(textMessage),"_blank","noopener");return;}
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:enquiryFiles})){
+    navigator.share({title:"Green Frames Nursery enquiry",text:textMessage,files:enquiryFiles}).catch(err=>{if(err.name!=="AbortError")showToast("Sharing was not completed. Please try again.");});
+  }else{
+    window.open("https://wa.me/919533325551?text="+encodeURIComponent(textMessage+"\n\nI have selected "+enquiryFiles.length+" attachment(s). I will attach them in this WhatsApp chat."),"_blank","noopener");
+    showToast("WhatsApp opened. Tap the attachment icon to add your selected files.");
+  }
+}
 function pdf(){if(!validate())return;if(!window.jspdf){alert("PDF library unavailable. Please try again.");return;}const {jsPDF}=window.jspdf,d=new jsPDF();d.setFont("helvetica","bold");d.setFontSize(18);d.text("GREEN FRAMES NURSERY",14,20);d.setFont("helvetica","normal");d.setFontSize(11);d.text("Plant Enquiry Summary",14,30);d.setFontSize(9);let y=42;const fields=[["Customer",$("#customerName").value.trim()],["WhatsApp / contact",$("#customerPhone").value.trim()],["Location",$("#customerLocation").value.trim()],["Message",$("#customerNote").value.trim()]];fields.forEach(([label,value])=>{if(value){d.text(`${label}: ${value}`,14,y);y+=7;}});y+=7;basket.forEach((x,i)=>{if(y>275){d.addPage();y=20;}d.text(`${i+1}. ${x.name} — ${x.cat} — Qty ${x.qty}`,14,y);y+=8;});y+=8;d.text("This is an enquiry only, not a quotation or invoice.",14,y);d.save("Green-Frames-Enquiry.pdf");}
-$("#categoryChips").addEventListener("click",e=>{let b=e.target.closest("[data-cat]");if(b){activeCategory=b.dataset.cat;currentPage=1;renderCategories();renderPlants();}});
+function chooseCategory(name){activeCategory=name;currentPage=1;renderCategories();renderPlants();document.querySelector("#plants").scrollIntoView({behavior:"smooth",block:"start"});}
+["#categoryChips","#categorySlider"].forEach(sel=>$(sel).addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(b)chooseCategory(b.dataset.cat);}));
+$("#categoryPrev").addEventListener("click",()=>$("#categorySlider").scrollBy({left:-300,behavior:"smooth"}));
+$("#categoryNext").addEventListener("click",()=>$("#categorySlider").scrollBy({left:300,behavior:"smooth"}));
 $("#plantGrid").addEventListener("click",e=>{let a=e.target.closest("[data-add]"),v=e.target.closest("[data-view]");if(a){addItem(a.dataset.add);showToast("Added to your enquiry basket · You can continue browsing");}else if(v)openPlant(v.dataset.view);});
 $("#plantGrid").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-view][role=button]")){e.preventDefault();openPlant(e.target.dataset.view);}});
 $("#pagination").addEventListener("click",e=>{const b=e.target.closest("[data-page]");if(!b||b.disabled)return;currentPage=Number(b.dataset.page);renderPlants();$("#plants").scrollIntoView({behavior:"smooth",block:"start"});});
@@ -342,7 +380,7 @@ $("#basketOpen").addEventListener("click",openDrawer);$("#overlay").addEventList
 $("#basketItems").addEventListener("click",e=>{let i;if((i=e.target.dataset.inc)!==undefined)basket[i].qty++;else if((i=e.target.dataset.dec)!==undefined)basket[i].qty=Math.max(1,basket[i].qty-1);else if((i=e.target.dataset.remove)!==undefined)basket.splice(i,1);renderBasket();});
 $("#modalContent").addEventListener("click",e=>{let g=e.target.closest("[data-gallery]");if(g){let p=plants.find(x=>x.id===$("#plantModal").dataset.plant);$("#modalMainImg").src=p.imgs[+g.dataset.gallery];document.querySelectorAll(".gallery-thumbs img").forEach(x=>x.classList.remove("selected"));g.classList.add("selected");}if(e.target.id==="modalAdd"){let id=$("#plantModal").dataset.plant,p=plants.find(x=>x.id===id),q=Math.max(1,parseInt($("#modalQty").value)||1),it=basket.find(x=>x.id===id);if(it)it.qty+=q;else basket.push({id,name:p.name,cat:p.cat,qty:q,img:p.imgs[0]});closeModal();renderBasket();showToast("Added to your enquiry basket · Continue browsing or open Basket when ready");}});
 $("#addCustom").addEventListener("click",()=>{let n=$("#customName").value.trim(),q=Math.max(1,parseInt($("#customQty").value)||1);if(!n){alert("Enter a plant name.");return;}basket.push({id:"custom-"+Date.now(),name:n,cat:"Custom request",qty:q,img:"assets/plants/photo-coming-soon.svg"});$("#customName").value="";renderBasket();});
-$("#downloadPdf").addEventListener("click",pdf);$("#enquiryForm").addEventListener("submit",e=>{e.preventDefault();if(validate())window.open("https://wa.me/919533325551?text="+encodeURIComponent(message()),"_blank","noopener");});
+$("#downloadPdf").addEventListener("click",pdf);$("#shareFilesBtn").addEventListener("click",shareEnquiryFiles);$("#enquiryForm").addEventListener("submit",e=>{e.preventDefault();shareEnquiryFiles();});
 $("#langBtn").addEventListener("click",()=>{lang=lang==="en"?"te":"en";document.querySelectorAll("[data-en][data-te]").forEach(el=>el.innerHTML=el.dataset[lang]);$("#langBtn").textContent=lang==="en"?"తెలుగు":"English";});
 $("#menuBtn").addEventListener("click",()=>document.querySelector(".site-header nav").classList.toggle("show"));$("#year").textContent=new Date().getFullYear();
-renderCategories();renderPlants();renderFeatured();renderBasket();
+renderCategories();renderPlants();renderFeatured();renderBasket();renderSelectedFiles();
