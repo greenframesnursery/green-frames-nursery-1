@@ -1,86 +1,71 @@
-const CACHE_NAME = "green-frames-v2";
+const CACHE_NAME = "green-frames-v5";
 
 const APP_FILES = [
   "./",
   "./index.html",
   "./styles.css",
   "./catalogue.js",
-  "./script.js"
+  "./script.js",
+  "./assets/categories/fruit-trees.jpg",
+  "./assets/categories/palm-trees.jpg",
+  "./assets/categories/avenue-trees.jpg",
+  "./assets/categories/flowering-plants.jpg",
+  "./assets/categories/ground-covers.jpg",
+  "./assets/categories/indoor-plants.jpg",
+  "./assets/categories/water-plants.jpg",
+  "./assets/categories/imported-plants.jpg",
+  "./assets/categories/bamboo-trees.jpg",
+  "./assets/categories/landscaping-foliage.jpg"
 ];
 
-// Install the updated app files
+// Pre-cache the app shell so it remains available offline.
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => {
-      return cache.addAll(APP_FILES);
-    })
+    caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES))
   );
-
   self.skipWaiting();
 });
 
-// Activate new service worker and remove old caches
+// Activate the new version and remove older Green Frames caches.
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => {
-        return Promise.all(
-          keys
-            .filter(key =>
-              key.startsWith("green-frames-") &&
-              key !== CACHE_NAME
-            )
-            .map(key => caches.delete(key))
-        );
-      })
+      .then(keys => Promise.all(
+        keys
+          .filter(key => key.startsWith("green-frames-") && key !== CACHE_NAME)
+          .map(key => caches.delete(key))
+      ))
       .then(() => self.clients.claim())
   );
 });
 
-// Fetch latest website files
+// Prefer the latest hosted files; use the cache when offline.
 self.addEventListener("fetch", event => {
   const request = event.request;
-
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    (async () => {
-      try {
-        const freshRequest = new Request(request, {
-          cache: "no-store"
-        });
+  event.respondWith((async () => {
+    try {
+      const freshRequest = new Request(request, { cache: "no-store" });
+      const response = await fetch(freshRequest);
 
-        const response = await fetch(freshRequest);
-
-        if (response && response.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          await cache.put(request, response.clone());
-        }
-
-        return response;
-
-      } catch (error) {
-
-        const cached = await caches.match(request);
-
-        if (cached) {
-          return cached;
-        }
-
-        if (request.mode === "navigate") {
-          const appShell = await caches.match("./index.html");
-
-          if (appShell) {
-            return appShell;
-          }
-        }
-
-        return Response.error();
+      if (response && response.ok) {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(request, response.clone());
       }
-    })()
-  );
+      return response;
+    } catch (error) {
+      const cached = await caches.match(request);
+      if (cached) return cached;
+
+      if (request.mode === "navigate") {
+        const appShell = await caches.match("./index.html");
+        if (appShell) return appShell;
+      }
+      return Response.error();
+    }
+  })());
 });
