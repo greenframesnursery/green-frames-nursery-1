@@ -130,6 +130,21 @@ Kadiyam • East Godavari • Andhra Pradesh
 <div><b>04</b><span>Bulk & retail<br>orders</span></div>
 </section>
 
+<section class="green-marquee" aria-label="Green Frames Nursery highlights">
+  <div class="green-marquee-track">
+    <span>✦ Discover 5,000+ varieties of greenery</span><i>✧</i>
+    <span>From balcony gardens to grand landscapes</span><i>✧</i>
+    <span>Rooted in Kadiyam, grown with care</span><i>✧</i>
+    <span>Bring nature closer to your everyday life</span><i>✧</i>
+    <span>Healthy plants. Thoughtful guidance. Greener spaces.</span><i>✧</i>
+    <span>✦ Discover 5,000+ varieties of greenery</span><i>✧</i>
+    <span>From balcony gardens to grand landscapes</span><i>✧</i>
+    <span>Rooted in Kadiyam, grown with care</span><i>✧</i>
+    <span>Bring nature closer to your everyday life</span><i>✧</i>
+    <span>Healthy plants. Thoughtful guidance. Greener spaces.</span><i>✧</i>
+  </div>
+</section>
+
 <section class="section featured" id="featured">
 
 <div class="section-heading">
@@ -164,6 +179,10 @@ Kadiyam • East Godavari • Andhra Pradesh
 
 <div class="catalogue-guide"><span class="guide-mark">✦</span><div><b>Start with a category</b><small>Choose the type of greenery you are looking for. You can then browse 10 plants at a time.</small></div></div>
 
+<div class="category-carousel-wrap">
+  <div class="category-carousel-heading"><div><span class="eyebrow">EXPLORE BY GREENERY</span><h3>Find your <em>kind of green.</em></h3></div><div class="carousel-controls"><button type="button" id="categoryPrev" aria-label="Scroll categories left">‹</button><button type="button" id="categoryNext" aria-label="Scroll categories right">›</button></div></div>
+  <div id="categorySlider" class="category-slider" aria-label="Swipe through plant categories"></div>
+</div>
 <div id="categoryChips" class="category-chips" aria-label="Plant categories"></div>
 
 <div class="catalogue-results-head"><p id="resultCount" class="muted" aria-live="polite">Choose a category to explore the collection.</p><span class="page-size-note">10 plants per page</span></div>
@@ -286,7 +305,10 @@ Discuss your project ↗
 
 </footer>
 
-<a class="floating-call" href="tel:+919533325551" aria-label="Call Green Frames Nursery">☎ <span>Call</span></a>
+<div class="floating-contact" aria-label="Quick contact">
+  <a class="floating-whatsapp" href="https://wa.me/919533325551" target="_blank" rel="noopener" aria-label="WhatsApp Green Frames Nursery"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.8a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.4-4.9a8.4 8.4 0 1 1 16.1-3.8Z"/><path d="M8.8 8.1c.2-.4.4-.4.7-.4h.4c.2 0 .3.1.4.4l.7 1.6c.1.2.1.4-.1.6l-.5.6c-.2.2-.2.3 0 .6.5.9 1.2 1.6 2.1 2.1.3.2.4.2.6 0l.7-.8c.2-.2.4-.2.6-.1l1.5.7c.3.1.4.3.4.5 0 .3-.2 1-.6 1.3-.4.4-1 .6-1.7.5-1-.1-2.3-.7-3.6-1.8-1.1-1-1.9-2.2-2.2-3.1-.3-.9 0-1.8.6-2.7Z"/></svg><span>WhatsApp</span></a>
+  <a class="floating-call" href="tel:+919533325551" aria-label="Call Green Frames Nursery"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5 4.8 4.7c-.8.5-.9 1.6-.7 2.5 1.3 5.7 6.9 11.3 12.6 12.6.9.2 2 .1 2.5-.7l1.2-2.2-4.1-3-2 1.6c-2.5-1.1-4.7-3.3-5.8-5.8l1.6-2-3.1-4.2Z"/></svg><span>Call</span></a>
+</div>
 <div class="overlay" id="overlay"></div>
 
 <aside class="drawer" id="basketDrawer" aria-label="Your enquiry basket">
@@ -329,6 +351,15 @@ placeholder="Mobile / WhatsApp number (optional)">
 <input id="customerLocation" placeholder="City / delivery location (optional)">
 
 <textarea id="customerNote" rows="2" placeholder="Additional message (optional)"></textarea>
+
+<div class="upload-panel">
+  <div class="upload-panel-copy"><b>Attach photos or documents</b><small>Share plant reference photos, drawings, lists or other documents. Multiple files are welcome.</small></div>
+  <label class="upload-picker" for="enquiryFiles"><span>＋</span> Choose files</label>
+  <input id="enquiryFiles" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
+  <div id="selectedFiles" class="selected-files" aria-live="polite"><small>No files selected yet.</small></div>
+  <button type="button" id="shareFilesBtn" class="outline-btn share-files-btn" hidden>Share enquiry & attachments ↗</button>
+  <p class="upload-note">On supported phones, your share menu lets you choose WhatsApp. If file sharing isn't supported, WhatsApp opens and you can attach the files manually.</p>
+</div>
 
 <div class="drawer-actions">
 
